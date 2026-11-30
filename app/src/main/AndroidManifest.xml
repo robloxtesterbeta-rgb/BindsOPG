@@ -7,7 +7,7 @@
 
     <application
         android:allowBackup="true"
-        android:label="Bind's ФСБ/ДПС NEW"
+        android:label="Bind's ФСБ/ДПС"
         android:theme="@android:style/Theme.Material.NoActionBar">
 
         <activity
