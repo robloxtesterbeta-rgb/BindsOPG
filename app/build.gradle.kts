@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.gos.binds"
+    namespace = "com.gos.bins.mews"
     compileSdk = 34
 
     defaultConfig {
