@@ -104,7 +104,7 @@ class OverlayService : Service() {
         }
         val bindsContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
-        var selectedBind = bindsList
+        var selectedBind = bindsList.first()
         val bindViews = mutableListOf<TextView>()
 
         bindsList.forEachIndexed { index, bindText ->
@@ -234,16 +234,16 @@ class OverlayService : Service() {
         target1View?.let {
             val loc = IntArray(2)
             it.getLocationOnScreen(loc)
-            prefs.putFloat("t1_x", loc + it.width / 2f)
-            prefs.putFloat("t1_y", loc + it.height / 2f)
+            prefs.putFloat("t1_x", loc.first() + it.width / 2f)
+            prefs.putFloat("t1_y", loc.last() + it.height / 2f)
             windowManager.removeView(it)
             target1View = null
         }
         target2View?.let {
             val loc = IntArray(2)
             it.getLocationOnScreen(loc)
-            prefs.putFloat("t2_x", loc + it.width / 2f)
-            prefs.putFloat("t2_y", loc + it.height / 2f)
+            prefs.putFloat("t2_x", loc.first() + it.width / 2f)
+            prefs.putFloat("t2_y", loc.last() + it.height / 2f)
             windowManager.removeView(it)
             target2View = null
         }
