@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.opg.binds"
+    namespace = "com.gos.binds"
     compileSdk = 34
 
     defaultConfig {
