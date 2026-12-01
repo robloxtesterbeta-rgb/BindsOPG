@@ -305,3 +305,338 @@ override fun onCreate() {
             setStroke(2, Color.GRAY)
         }
     }
+        val bindsScroll = ScrollView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(220))
+        }
+        val bindsContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        bindsScroll.addView(bindsContainer)
+
+        var currentCategoryIndex = 0
+        var selectedBind: BindItem = gosBinds.first()
+
+        fun renderBindsList(filter: String = "") {
+            bindsContainer.removeAllViews()
+            val sourceList = when (currentCategoryIndex) {
+                0 -> gosBinds
+                1 -> weaponBinds
+                2 -> kinologBinds
+                3 -> antiKidsBinds
+                4 -> ukBinds
+                5 -> koapBinds
+                else -> emptyList()
+            }
+            val filtered = if (filter.isBlank()) sourceList else sourceList.filter {
+                it.text.contains(filter, ignoreCase = true)
+            }
+            if (filtered.isNotEmpty() && filtered.none { it.text == selectedBind.text }) {
+                selectedBind = filtered.first()
+            }
+            val itemViews = mutableListOf<TextView>()
+            filtered.forEach { item ->
+                val isSel = item.text == selectedBind.text
+                val tv = TextView(this).apply {
+                    text = item.text
+                    setTextColor(winTextColor)
+                    textSize = 12.5f
+                    setPadding(18, 14, 18, 14)
+                    background = GradientDrawable().apply {
+                        setColor(if (isSel) selectedItemColor else cardItemColor)
+                        cornerRadius = 18f
+                    }
+                    setOnClickListener {
+                        selectedBind = item
+                        itemViews.forEach { v -> (v.background as GradientDrawable).setColor(cardItemColor) }
+                        (background as GradientDrawable).setColor(selectedItemColor)
+                    }
+                }
+                itemViews.add(tv)
+                bindsContainer.addView(tv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = 8
+                })
+            }
+        }
+
+        searchBox.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                renderBindsList(s?.toString() ?: "")
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+
+        val yeBtn = TextView(this).apply {
+            text = "Ye"
+            setTextColor(Color.BLACK)
+            gravity = Gravity.CENTER
+            textSize = 15f
+            setPadding(16, 18, 16, 18)
+            background = GradientDrawable().apply {
+                setColor(Color.WHITE)
+                cornerRadius = 20f
+            }
+            setOnClickListener {
+                val x1 = prefs.getFloat("t1_x", 0f)
+                val y1 = prefs.getFloat("t1_y", 0f)
+                val x2 = prefs.getFloat("t2_x", 0f)
+                val y2 = prefs.getFloat("t2_y", 0f)
+                val delay = prefs.getFloat("click_delay", 60f).toLong()
+
+                val extraX = when (selectedBind.weaponSlot) {
+                    3 -> prefs.getFloat("t3_x", 0f)
+                    4 -> prefs.getFloat("t4_x", 0f)
+                    else -> 0f
+                }
+                val extraY = when (selectedBind.weaponSlot) {
+                    3 -> prefs.getFloat("t3_y", 0f)
+                    4 -> prefs.getFloat("t4_y", 0f)
+                    else -> 0f
+                }
+
+                AutoClickService.instance?.executeBind(
+                    selectedBind.text, x1, y1, x2, y2, delay, extraX, extraY
+                )
+            }
+        }
+
+        val bindsPage = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(searchBox, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = 10 })
+            addView(bindsScroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(210)).apply { topMargin = 8 })
+            addView(yeBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = 12 })
+        }
+
+        val settingsPage = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+        }
+
+        val setup1Btn = createSettingBtn("Настроить 1 (Ввод чата)") { showTargetCircle(1, layoutType) }
+        val setup2Btn = createSettingBtn("Настроить 2 (Отправка)") { showTargetCircle(2, layoutType) }
+        val setup3Btn = createSettingBtn("Настроить 3 (Кобура)") { showTargetCircle(3, layoutType) }
+        val setup4Btn = createSettingBtn("Настроить 4 (Спина)") { showTargetCircle(4, layoutType) }
+
+        val okBtn = TextView(this).apply {
+            text = "OK (Сохранить и скрыть)"
+            setTextColor(Color.BLACK)
+            gravity = Gravity.CENTER
+            textSize = 13f
+            setPadding(14, 16, 14, 16)
+            background = GradientDrawable().apply {
+                setColor(Color.WHITE)
+                cornerRadius = 18f
+            }
+            setOnClickListener {
+                hideAndSaveTargets()
+                Toast.makeText(this@OverlayService, "Все 4 точки сохранены!", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        settingsPage.addView(setup1Btn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = 10 })
+        settingsPage.addView(setup2Btn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = 8 })
+        settingsPage.addView(setup3Btn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = 8 })
+        settingsPage.addView(setup4Btn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = 8 })
+        settingsPage.addView(okBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = 14 })
+
+        tabButtons.forEachIndexed { idx, btn ->
+            btn.setOnClickListener {
+                tabButtons.forEach { b ->
+                    (b.background as GradientDrawable).setColor(Color.parseColor("#2B2B2B"))
+                    b.setTextColor(Color.WHITE)
+                }
+                (btn.background as GradientDrawable).setColor(Color.WHITE)
+                btn.setTextColor(Color.BLACK)
+
+                if (idx == 6) {
+                    bindsPage.visibility = View.GONE
+                    settingsPage.visibility = View.VISIBLE
+                    updatePanelFocusable(params, false)
+                } else {
+                    settingsPage.visibility = View.GONE
+                    bindsPage.visibility = View.VISIBLE
+                    currentCategoryIndex = idx
+                    searchBox.setText("")
+                    val showSearch = (idx == 4 || idx == 5)
+                    searchBox.visibility = if (showSearch) View.VISIBLE else View.GONE
+                    updatePanelFocusable(params, showSearch)
+                    renderBindsList("")
+                }
+            }
+        }
+
+        renderBindsList("")
+
+        panelLayout.addView(tabsScroll)
+        panelLayout.addView(bindsPage)
+        panelLayout.addView(settingsPage)
+
+        floatingView.addView(toggleBtn)
+        floatingView.addView(panelLayout)
+
+        makeDraggable(toggleBtn, params) {
+            val opening = panelLayout.visibility != View.VISIBLE
+            panelLayout.visibility = if (opening) View.VISIBLE else View.GONE
+            if (!opening) updatePanelFocusable(params, false)
+        }
+
+        windowManager.addView(floatingView, params)
+    }
+
+    private fun updatePanelFocusable(params: WindowManager.LayoutParams, focusable: Boolean) {
+        params.flags = if (focusable) {
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+        } else {
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+        }
+        if (::floatingView.isInitialized) {
+            windowManager.updateViewLayout(floatingView, params)
+        }
+    }
+
+    private fun showTargetCircle(index: Int, layoutType: Int) {
+        val existing = when (index) {
+            1 -> target1View
+            2 -> target2View
+            3 -> target3View
+            4 -> target4View
+            else -> null
+        }
+        if (existing != null) return
+
+        val prefs = getSharedPreferences("gos_prefs", Context.MODE_PRIVATE)
+        val label = when (index) {
+            3 -> "3К"
+            4 -> "4С"
+            else -> "$index"
+        }
+        val circle = TextView(this).apply {
+            text = label
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            textSize = 14f
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.parseColor("#CCFF1744"))
+                setStroke(4, Color.WHITE)
+            }
+        }
+
+        val tParams = WindowManager.LayoutParams(
+            dpToPx(44), dpToPx(44), layoutType,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = prefs.getFloat("t${index}_x", (150 + index * 70).toFloat()).toInt()
+            y = prefs.getFloat("t${index}_y", 380f).toInt()
+        }
+
+        makeDraggable(circle, tParams, null)
+        windowManager.addView(circle, tParams)
+        when (index) {
+            1 -> target1View = circle
+            2 -> target2View = circle
+            3 -> target3View = circle
+            4 -> target4View = circle
+        }
+    }
+
+    private fun hideAndSaveTargets() {
+        val prefs = getSharedPreferences("gos_prefs", Context.MODE_PRIVATE).edit()
+        listOf(1 to target1View, 2 to target2View, 3 to target3View, 4 to target4View).forEach { (idx, view) ->
+            view?.let {
+                val loc = IntArray(2)
+                it.getLocationOnScreen(loc)
+                prefs.putFloat("t${idx}_x", loc.first() + it.width / 2f)
+                prefs.putFloat("t${idx}_y", loc.last() + it.height / 2f)
+                windowManager.removeView(it)
+            }
+        }
+        target1View = null
+        target2View = null
+        target3View = null
+        target4View = null
+        prefs.apply()
+    }
+
+    private fun makeDraggable(view: View, params: WindowManager.LayoutParams, onClick: (() -> Unit)?) {
+        var initialX = 0
+        var initialY = 0
+        var initialTouchX = 0f
+        var initialTouchY = 0f
+
+        view.setOnTouchListener { _, event ->
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    initialX = params.x
+                    initialY = params.y
+                    initialTouchX = event.rawX
+                    initialTouchY = event.rawY
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    params.x = initialX + (event.rawX - initialTouchX).toInt()
+                    params.y = initialY + (event.rawY - initialTouchY).toInt()
+                    windowManager.updateViewLayout(if (view.parent == floatingView) floatingView else view, params)
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    if (abs(event.rawX - initialTouchX) < 10 && abs(event.rawY - initialTouchY) < 10) {
+                        onClick?.invoke()
+                    }
+                    true
+                }
+                else -> false
+            }
+        }
+    }
+
+    private fun createSettingBtn(label: String, onClick: () -> Unit): TextView {
+        return TextView(this).apply {
+            text = label
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            textSize = 12.5f
+            setPadding(14, 14, 14, 14)
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#2B2B2B"))
+                cornerRadius = 16f
+            }
+            setOnClickListener { onClick() }
+        }
+    }
+
+    private fun interpolateGray(tone: Float, alpha: Int): Int {
+        val v = (tone.coerceIn(0f, 1f) * 255).toInt()
+        return Color.argb(alpha, v, v, v)
+    }
+
+    private fun makeShapeDrawable(bgColor: Int, radius: Float, strokeColor: Int): GradientDrawable {
+        return GradientDrawable().apply {
+            setColor(bgColor)
+            cornerRadius = radius
+            setStroke(2, strokeColor)
+        }
+    }
+
+    private fun getRoundedBitmap(src: Bitmap, targetW: Int, targetH: Int, radius: Float): Bitmap {
+        val output = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(output)
+        val shader = BitmapShader(src, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+        val matrix = Matrix()
+        val scale = maxOf(targetW.toFloat() / src.width, targetH.toFloat() / src.height)
+        matrix.setScale(scale, scale)
+        shader.setLocalMatrix(matrix)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.shader = shader }
+        canvas.drawRoundRect(RectF(0f, 0f, targetW.toFloat(), targetH.toFloat()), radius, radius, paint)
+        return output
+    }
+
+    private fun dpToPx(dp: Int): Int = (dp * resources.displayMetrics.density).toInt()
+
+    override fun onDestroy() {
+        super.onDestroy()
+        isRunning = false
+        hideAndSaveTargets()
+        if (::floatingView.isInitialized) windowManager.removeView(floatingView)
+    }
+}
